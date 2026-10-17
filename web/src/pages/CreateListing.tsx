@@ -12,7 +12,7 @@ const CreateListing: Component = () => {
 
   const [type, setType] = createSignal("");
   const [slabs, setSlabs] = createSignal(1);
-  const [price, setPrice] = createSignal("€0");
+  const [price, setPrice] = createSignal(0);
   const [width, setWidth] = createSignal(0);
   const [height, setHeight] = createSignal(0);
   const [thick, setThick] = createSignal(0);
@@ -28,7 +28,7 @@ const CreateListing: Component = () => {
       location: "Verona, Italy",
       type: type(),
       slabs: slabs(),
-      price: price(),
+      price: price().toString(),
       size: {
         width: width(),
         height: height(),
@@ -52,16 +52,35 @@ const CreateListing: Component = () => {
     <div class="min-h-screen bg-[#e5e5e5] flex flex-col px-8 py-8 mx-48">
       <h1 class="text-2xl font-bold mb-10">Create new listing</h1>
 
-      <form class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8" onSubmit={handleSubmit}>
+      <form class="flex flex-col gap-8" onSubmit={handleSubmit}>
 
-        <Input type="text" label="Type" value={type()}
-          onInput={(e) => setType(e.currentTarget.value)} />
+        <div class="flex flex-1 gap-8">
+          <Input type="text" label="Type" value={type()}
+            onInput={(e) => setType(e.currentTarget.value)} />
 
-        <Input type="number" label="Available slabs" value={slabs()}
-          onInput={(e) => setSlabs(parseInt(e.currentTarget.value) || 0)} />
+          <Input type="number" label="Available slabs" value={slabs()}
+            onInput={(e) => setSlabs(parseInt(e.currentTarget.value) || 0)} />
 
-        <div class={styles.fullWidthGroup}>
-          <label class={styles.label}>Image</label>
+          <Input type="number" label="Price per slab" value={slabs()}
+            onInput={(e) => setPrice(parseInt(e.currentTarget.value) || 0)} />
+        </div>
+
+        <div class="flex flex-1 gap-8">
+          <Input type="number" label="Width (cm)" value={width()}
+            onInput={(e) => setWidth(parseInt(e.currentTarget.value) || 0)} />
+
+          <Input type="number" label="Height (cm)" value={height()}
+            onInput={(e) => setHeight(parseInt(e.currentTarget.value) || 0)} />
+
+          <Input type="number" label="Thickness (cm)" value={thick()}
+            onInput={(e) => setThick(parseInt(e.currentTarget.value) || 0)} />
+        </div>
+
+        <Input class="h-24" type="text" label="Additional notes (optional)" value={notes()}
+          onInput={(e) => setNotes(e.currentTarget.value)} />
+
+        <div class="flex flex-col gap-2">
+          <label class="text-sm font-bold text-gray-800">Images</label>
           <div class={styles.imageSection}>
             <div class={styles.imagePreviewBox}>
               <span class="text-sm mb-1">Default image</span>
@@ -77,30 +96,17 @@ const CreateListing: Component = () => {
           </div>
         </div>
 
-        <Input type="number" label="Width (cm)" value={width()}
-          onInput={(e) => setWidth(parseInt(e.currentTarget.value) || 0)} />
-
-        <Input type="number" label="Height (cm)" value={height()}
-          onInput={(e) => setHeight(parseInt(e.currentTarget.value) || 0)} />
-
-        <Input type="number" label="Thickness (cm)" value={thick()}
-          onInput={(e) => setThick(parseInt(e.currentTarget.value) || 0)} />
-
-        <Input type="text" label="Additional notes (optional)" value={notes()}
-          onInput={(e) => setNotes(e.currentTarget.value)} />
-
-        {/* Documents */}
-        <div class={styles.fullWidthGroup}>
-          <label class={styles.label}>Technical documents</label>
+        <div class="flex flex-col gap-2">
+          <label class="text-sm font-bold text-gray-800">Technical documents</label>
           <div class={styles.docsSection}>
-            <div class={styles.docItem}>
+            {/* <div class={styles.docItem}>
               <div class={styles.pdfIcon}>PDF</div>
               <span class={styles.docName}>Marble.pdf</span>
             </div>
             <div class={styles.docItem}>
               <div class={styles.pdfIcon}>PDF</div>
               <span class={styles.docName}>Marble.pdf</span>
-            </div>
+            </div> */}
 
             <div class="flex flex-col items-center gap-2 ml-4 cursor-pointer hover:text-[#1e3a8a]">
               <span class="text-sm">Upload a document</span>
@@ -116,8 +122,8 @@ const CreateListing: Component = () => {
           <Button variant="primary" class="flex-1" onClick={handleCancel}>Cancel</Button>
         </div>
 
-      </form>
-    </div>
+      </form >
+    </div >
   );
 };
 

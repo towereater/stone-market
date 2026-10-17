@@ -10,7 +10,7 @@ const Input: Component<InputProps> = (props) => {
   const inputId = local.id || createUniqueId();
 
   return (
-    <div class="flex flex-col gap-2">
+    <div class="flex flex-col flex-1 gap-2">
       <label for={inputId} class="form-label">
         {local.label}
       </label>

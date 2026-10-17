@@ -128,7 +128,7 @@ func (api *API) register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var account user
-	err = scanUser(api.db.QueryRow(r.Context(), `
+	account, err = scanUser(api.db.QueryRow(r.Context(), `
 		INSERT INTO users (id, username, email, password_hash, name, company)
 		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING id, username, name, email, role, phone, company, vat_number,
@@ -217,14 +217,14 @@ func (api *API) getCurrentUser(w http.ResponseWriter, r *http.Request) {
 }
 
 type updateUserPayload struct {
-	Name     *string `json:"name"`
-	Phone    *string `json:"phone"`
-	Company  *string `json:"company"`
+	Name      *string `json:"name"`
+	Phone     *string `json:"phone"`
+	Company   *string `json:"company"`
 	VATNumber *string `json:"vatNumber"`
-	Website  *string `json:"website"`
-	Bio      *string `json:"bio"`
-	City     *string `json:"city"`
-	Country  *string `json:"country"`
+	Website   *string `json:"website"`
+	Bio       *string `json:"bio"`
+	City      *string `json:"city"`
+	Country   *string `json:"country"`
 }
 
 func (api *API) updateCurrentUser(w http.ResponseWriter, r *http.Request) {
@@ -242,13 +242,27 @@ func (api *API) updateCurrentUser(w http.ResponseWriter, r *http.Request) {
 		}
 		account.Name = name
 	}
-	if payload.Phone != nil { account.Phone = optionalText(*payload.Phone, 40) }
-	if payload.Company != nil { account.Company = optionalText(*payload.Company, 160) }
-	if payload.VATNumber != nil { account.VATNumber = optionalText(*payload.VATNumber, 40) }
-	if payload.Website != nil { account.Website = optionalText(*payload.Website, 300) }
-	if payload.Bio != nil { account.Bio = optionalText(*payload.Bio, 1200) }
-	if payload.City != nil { account.City = optionalText(*payload.City, 100) }
-	if payload.Country != nil { account.Country = optionalText(strings.ToUpper(*payload.Country), 2) }
+	if payload.Phone != nil {
+		account.Phone = optionalText(*payload.Phone, 40)
+	}
+	if payload.Company != nil {
+		account.Company = optionalText(*payload.Company, 160)
+	}
+	if payload.VATNumber != nil {
+		account.VATNumber = optionalText(*payload.VATNumber, 40)
+	}
+	if payload.Website != nil {
+		account.Website = optionalText(*payload.Website, 300)
+	}
+	if payload.Bio != nil {
+		account.Bio = optionalText(*payload.Bio, 1200)
+	}
+	if payload.City != nil {
+		account.City = optionalText(*payload.City, 100)
+	}
+	if payload.Country != nil {
+		account.Country = optionalText(strings.ToUpper(*payload.Country), 2)
+	}
 
 	updated, err := scanUser(api.db.QueryRow(r.Context(), `
 		UPDATE users SET name=$2, phone=$3, company=$4, vat_number=$5, website=$6,
@@ -269,7 +283,9 @@ func (api *API) updateCurrentUser(w http.ResponseWriter, r *http.Request) {
 
 func optionalText(value string, max int) *string {
 	value = cleanText(value, max)
-	if value == "" { return nil }
+	if value == "" {
+		return nil
+	}
 	return &value
 }
 
@@ -277,4 +293,3 @@ func isUniqueViolation(err error) bool {
 	var pgErr interface{ SQLState() string }
 	return errors.As(err, &pgErr) && pgErr.SQLState() == "23505"
 }
-

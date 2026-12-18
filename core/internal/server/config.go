@@ -1,8 +1,11 @@
 package server
 
 import (
+	"bufio"
 	"errors"
+	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -18,8 +21,14 @@ type Config struct {
 	MaxUploadBytes int64
 }
 
-// Read configuration from environment variables
+// Read configuration from the environment
 func LoadConfig() (Config, error) {
+	if envFile := os.Getenv("CORE_ENV_FILE"); envFile != "" {
+		if err := loadEnvironmentFile(envFile); err != nil {
+			return Config{}, fmt.Errorf("load CORE_ENV_FILE: %w", err)
+		}
+	}
+
 	secret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	if len(secret) < 32 {
 		return Config{}, errors.New("JWT_SECRET must contain at least 32 characters")
@@ -68,4 +77,46 @@ func LoadConfig() (Config, error) {
 		AllowedOrigins: origins,
 		MaxUploadBytes: 10 << 20,
 	}, nil
+}
+
+// Load environment variables from a file
+func loadEnvironmentFile(path string) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for lineNumber := 1; scanner.Scan(); lineNumber++ {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		line = strings.TrimPrefix(line, "export ")
+		key, value, found := strings.Cut(line, "=")
+		if !found || strings.TrimSpace(key) == "" {
+			return fmt.Errorf("invalid environment entry at line %d", lineNumber)
+		}
+		key = strings.TrimSpace(key)
+		value = strings.TrimSpace(value)
+		if len(value) >= 2 && ((value[0] == '"' && value[len(value)-1] == '"') || (value[0] == '\'' && value[len(value)-1] == '\'')) {
+			if value[0] == '"' {
+				value, err = strconv.Unquote(value)
+				if err != nil {
+					return fmt.Errorf("invalid quoted value at line %d: %w", lineNumber, err)
+				}
+			} else {
+				value = value[1 : len(value)-1]
+			}
+		} else if comment := strings.Index(value, " #"); comment >= 0 {
+			value = strings.TrimSpace(value[:comment])
+		}
+		if _, exists := os.LookupEnv(key); !exists {
+			if err := os.Setenv(key, value); err != nil {
+				return fmt.Errorf("set environment variable at line %d: %w", lineNumber, err)
+			}
+		}
+	}
+	return scanner.Err()
 }

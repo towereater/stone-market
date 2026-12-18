@@ -1,4 +1,22 @@
 services:
+  api:
+    build:
+      context: ./core
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    secrets:
+      - core-secrets
+    environment:
+      CORE_ENV_FILE: /run/secrets/core-secrets
+      UPLOAD_DIR: /data/uploads
+    ports:
+      - "8080:8080"
+    volumes:
+      - stone-market-uploads:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:17.11-alpine3.24
     restart: unless-stopped
@@ -16,27 +34,10 @@ services:
       timeout: 3s
       retries: 12
 
-  api:
-    build:
-      context: ./core
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    environment:
-      HTTP_ADDR: ":8080"
-      DATABASE_URL: postgres://stone_market:${POSTGRES_PASSWORD:-stone_market_local}@postgres:5432/stone_market?sslmode=disable
-      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-me-before-deploy}
-      JWT_TTL: ${JWT_TTL:-24h}
-      UPLOAD_DIR: /data/uploads
-      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
-    ports:
-      - "8080:8080"
-    volumes:
-      - stone-market-uploads:/data/uploads
-    depends_on:
-      postgres:
-        condition: service_healthy
-
 volumes:
   stone-market-postgres:
   stone-market-uploads:
+
+secrets:
+  core-secrets:
+    file: ./core/.env

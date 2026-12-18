@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Default listing select query
 const listingSelect = `SELECT l.id, l.title, l.material, l.category, l.finish, l.origin,
 	       l.block_number, l.book_matched, l.dimensions, l.slabs, l.price, l.price_unit,
 	       l.currency, l.negotiable, l.location, l.description, l.images, l.documents,
@@ -81,6 +82,7 @@ func scanListing(row listingRow) (listing, error) {
 	return item, nil
 }
 
+// Split a comma-separated query parameter into a list of trimmed strings
 func splitQueryList(value string) []string {
 	var result []string
 	for _, part := range strings.Split(value, ",") {
@@ -91,6 +93,7 @@ func splitQueryList(value string) []string {
 	return result
 }
 
+// Parse a query parameter as a non-negative float
 func parseQueryFloat(r *http.Request, key string) (*float64, error) {
 	value := r.URL.Query().Get(key)
 	if value == "" {
@@ -103,6 +106,7 @@ func parseQueryFloat(r *http.Request, key string) (*float64, error) {
 	return &parsed, nil
 }
 
+// List listings endpoint with optional filters and pagination
 func (api *API) listListings(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	sellerID := strings.TrimSpace(query.Get("sellerId"))
@@ -178,31 +182,41 @@ func (api *API) listListings(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_filter", err.Error())
 		return
 	}
-	if minPrice != nil { add("l.price >= $%d", *minPrice) }
+	if minPrice != nil {
+		add("l.price >= $%d", *minPrice)
+	}
 	maxPrice, err := parseQueryFloat(r, "maxPrice")
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_filter", err.Error())
 		return
 	}
-	if maxPrice != nil { add("l.price <= $%d", *maxPrice) }
+	if maxPrice != nil {
+		add("l.price <= $%d", *maxPrice)
+	}
 	minSlabs, err := parseQueryFloat(r, "minSlabs")
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_filter", err.Error())
 		return
 	}
-	if minSlabs != nil { add("l.slabs >= $%d", *minSlabs) }
+	if minSlabs != nil {
+		add("l.slabs >= $%d", *minSlabs)
+	}
 	minThickness, err := parseQueryFloat(r, "minThickness")
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_filter", err.Error())
 		return
 	}
-	if minThickness != nil { add("(l.dimensions->>'thickness')::numeric >= $%d", *minThickness) }
+	if minThickness != nil {
+		add("(l.dimensions->>'thickness')::numeric >= $%d", *minThickness)
+	}
 	maxThickness, err := parseQueryFloat(r, "maxThickness")
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_filter", err.Error())
 		return
 	}
-	if maxThickness != nil { add("(l.dimensions->>'thickness')::numeric <= $%d", *maxThickness) }
+	if maxThickness != nil {
+		add("(l.dimensions->>'thickness')::numeric <= $%d", *maxThickness)
+	}
 
 	whereSQL := strings.Join(where, " AND ")
 	countSQL := "SELECT COUNT(*) FROM listings l JOIN users u ON u.id=l.seller_id WHERE " + whereSQL
@@ -215,9 +229,12 @@ func (api *API) listListings(w http.ResponseWriter, r *http.Request) {
 
 	orderBy := "l.created_at DESC"
 	switch query.Get("sort") {
-	case "price_asc": orderBy = "l.price ASC, l.created_at DESC"
-	case "price_desc": orderBy = "l.price DESC, l.created_at DESC"
-	case "area_desc": orderBy = "((l.dimensions->>'width')::numeric * (l.dimensions->>'height')::numeric * l.slabs) DESC"
+	case "price_asc":
+		orderBy = "l.price ASC, l.created_at DESC"
+	case "price_desc":
+		orderBy = "l.price DESC, l.created_at DESC"
+	case "area_desc":
+		orderBy = "((l.dimensions->>'width')::numeric * (l.dimensions->>'height')::numeric * l.slabs) DESC"
 	case "", "recent":
 	default:
 		writeError(w, http.StatusBadRequest, "invalid_sort", "Unknown listing sort order.")
@@ -251,10 +268,15 @@ func (api *API) listListings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, listingPage{Items: items, Total: total, Page: page, PageSize: pageSize})
 }
 
+// Featured listings endpoint with optional limit parameter
 func (api *API) featuredListings(w http.ResponseWriter, r *http.Request) {
 	limit, err := strconv.Atoi(r.URL.Query().Get("limit"))
-	if err != nil || limit < 1 { limit = 6 }
-	if limit > 12 { limit = 12 }
+	if err != nil || limit < 1 {
+		limit = 6
+	}
+	if limit > 12 {
+		limit = 12
+	}
 	rows, err := api.db.Query(r.Context(), listingSelect+" WHERE l.status='active' AND l.featured=true ORDER BY l.created_at DESC LIMIT $1", limit)
 	if err != nil {
 		api.logger.Error("load featured listings", "error", err)
@@ -265,12 +287,16 @@ func (api *API) featuredListings(w http.ResponseWriter, r *http.Request) {
 	items := make([]listing, 0)
 	for rows.Next() {
 		item, err := scanListing(rows)
-		if err != nil { writeError(w, http.StatusInternalServerError, "internal_error", "Unable to read listings."); return }
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "internal_error", "Unable to read listings.")
+			return
+		}
 		items = append(items, item)
 	}
 	writeJSON(w, http.StatusOK, items)
 }
 
+// Get listing by ID endpoint
 func (api *API) getListing(w http.ResponseWriter, r *http.Request) {
 	item, err := scanListing(api.db.QueryRow(r.Context(), listingSelect+" WHERE l.id=$1", r.PathValue("id")))
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -296,6 +322,7 @@ func (api *API) getListing(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, item)
 }
 
+// Create listing request payload
 type createListingPayload struct {
 	Title       string      `json:"title"`
 	Material    string      `json:"material"`
@@ -324,7 +351,9 @@ func (api *API) createListing(w http.ResponseWriter, r *http.Request) {
 	payload.Title = cleanText(payload.Title, 180)
 	payload.Material = cleanText(payload.Material, 100)
 	payload.Currency = strings.ToUpper(strings.TrimSpace(payload.Currency))
-	if payload.Currency == "" { payload.Currency = "EUR" }
+	if payload.Currency == "" {
+		payload.Currency = "EUR"
+	}
 	payload.Location.City = cleanText(payload.Location.City, 100)
 	payload.Location.Country = strings.ToUpper(cleanText(payload.Location.Country, 2))
 	if len(payload.Title) < 5 || len(payload.Material) < 2 ||
@@ -346,7 +375,10 @@ func (api *API) createListing(w http.ResponseWriter, r *http.Request) {
 
 	account := authenticatedUser(r)
 	id, err := newID()
-	if err != nil { writeError(w, http.StatusInternalServerError, "internal_error", "Unable to create listing."); return }
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "Unable to create listing.")
+		return
+	}
 	dimensionsJSON, _ := json.Marshal(payload.Dimensions)
 	locationJSON, _ := json.Marshal(payload.Location)
 	imagesJSON, _ := json.Marshal(payload.Images)
@@ -368,10 +400,14 @@ func (api *API) createListing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item, err := scanListing(api.db.QueryRow(r.Context(), listingSelect+" WHERE l.id=$1", itemID))
-	if err != nil { writeError(w, http.StatusInternalServerError, "internal_error", "Unable to load published listing."); return }
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "Unable to load published listing.")
+		return
+	}
 	writeJSON(w, http.StatusCreated, item)
 }
 
+// Archive listing endpoint
 func (api *API) archiveListing(w http.ResponseWriter, r *http.Request) {
 	account := authenticatedUser(r)
 	var sellerID string
@@ -380,13 +416,18 @@ func (api *API) archiveListing(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "listing_not_found", "Listing not found.")
 		return
 	}
-	if err != nil { writeError(w, http.StatusInternalServerError, "internal_error", "Unable to archive listing."); return }
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "Unable to archive listing.")
+		return
+	}
 	if account.ID != sellerID && account.Role != "admin" {
 		writeError(w, http.StatusForbidden, "forbidden", "You can only archive your own listings.")
 		return
 	}
 	_, err = api.db.Exec(r.Context(), "UPDATE listings SET status='archived', updated_at=NOW() WHERE id=$1", r.PathValue("id"))
-	if err != nil { writeError(w, http.StatusInternalServerError, "internal_error", "Unable to archive listing."); return }
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "Unable to archive listing.")
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
-

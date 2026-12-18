@@ -8,16 +8,17 @@ import (
 )
 
 type Config struct {
-	Address            string
-	DatabaseURL        string
-	JWTSecret          []byte
-	TokenTTL           time.Duration
-	UploadDir          string
-	PublicAPIURL       string
-	AllowedOrigins     []string
-	MaxUploadBytes     int64
+	Address        string
+	DatabaseURL    string
+	JWTSecret      []byte
+	TokenTTL       time.Duration
+	UploadDir      string
+	PublicAPIURL   string
+	AllowedOrigins []string
+	MaxUploadBytes int64
 }
 
+// Read configuration from environment variables
 func LoadConfig() (Config, error) {
 	secret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	if len(secret) < 32 {

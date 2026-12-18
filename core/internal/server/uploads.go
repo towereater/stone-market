@@ -10,6 +10,7 @@ import (
 	"strings"
 )
 
+// New upload endpoint
 func (api *API) upload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, api.cfg.MaxUploadBytes+(1<<20))
 	if err := r.ParseMultipartForm(api.cfg.MaxUploadBytes); err != nil {
@@ -41,10 +42,14 @@ func (api *API) upload(w http.ResponseWriter, r *http.Request) {
 	mimeType := http.DetectContentType(content)
 	extension := ""
 	switch mimeType {
-	case "image/jpeg": extension = ".jpg"
-	case "image/png": extension = ".png"
-	case "image/webp": extension = ".webp"
-	case "application/pdf": extension = ".pdf"
+	case "image/jpeg":
+		extension = ".jpg"
+	case "image/png":
+		extension = ".png"
+	case "image/webp":
+		extension = ".webp"
+	case "application/pdf":
+		extension = ".pdf"
 	default:
 		writeError(w, http.StatusUnsupportedMediaType, "unsupported_file_type", "Only JPG, PNG, WebP and PDF files are supported.")
 		return
@@ -70,6 +75,7 @@ func (api *API) upload(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Serve uploaded files endpoint
 func (api *API) serveUpload(w http.ResponseWriter, r *http.Request) {
 	filename := r.PathValue("name")
 	if filename == "" || filepath.Base(filename) != filename {
@@ -85,6 +91,7 @@ func (api *API) serveUpload(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, path)
 }
 
+// Generate the public URL for an uploaded file
 func uploadURL(cfg Config, filename string) string {
 	path := "/uploads/" + url.PathEscape(filename)
 	if cfg.PublicAPIURL != "" {

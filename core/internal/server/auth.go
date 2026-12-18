@@ -17,6 +17,7 @@ type tokenClaims struct {
 	jwt.RegisteredClaims
 }
 
+// Generate a JWT for the given user account
 func (api *API) issueToken(account user) (string, error) {
 	now := time.Now()
 	claims := tokenClaims{
@@ -31,6 +32,7 @@ func (api *API) issueToken(account user) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(api.cfg.JWTSecret)
 }
 
+// Authenticate the given request by checking the Authorization header JWT token
 func (api *API) authenticate(r *http.Request) (user, bool) {
 	parts := strings.Fields(r.Header.Get("Authorization"))
 	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
@@ -55,6 +57,7 @@ func (api *API) authenticate(r *http.Request) (user, bool) {
 	return account, true
 }
 
+// Standard user query
 const userSelect = `SELECT id, username, name, email, role, phone, company, vat_number,
        website, bio, city, country, avatar_url, verified, created_at FROM users`
 
@@ -80,6 +83,7 @@ func scanUser(row pgx.Row) (user, error) {
 	return account, err
 }
 
+// Registration request payload
 type registerPayload struct {
 	Name     string  `json:"name"`
 	Username string  `json:"username"`
@@ -147,11 +151,13 @@ func (api *API) register(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, account)
 }
 
+// Login request payload
 type loginPayload struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
 }
 
+// Create a new session for the given user
 func (api *API) createSession(w http.ResponseWriter, r *http.Request) {
 	var payload loginPayload
 	if err := decodeJSON(w, r, &payload); err != nil {
@@ -208,14 +214,17 @@ func (api *API) createSession(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, authResponse{Token: encoded, User: account})
 }
 
+// Delete the current session
 func (api *API) deleteSession(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// Get the currently authenticated user
 func (api *API) getCurrentUser(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, authenticatedUser(r))
 }
 
+// Update user request payload
 type updateUserPayload struct {
 	Name      *string `json:"name"`
 	Phone     *string `json:"phone"`
@@ -227,6 +236,7 @@ type updateUserPayload struct {
 	Country   *string `json:"country"`
 }
 
+// Update the currently authenticated user
 func (api *API) updateCurrentUser(w http.ResponseWriter, r *http.Request) {
 	var payload updateUserPayload
 	if err := decodeJSON(w, r, &payload); err != nil {
@@ -281,6 +291,7 @@ func (api *API) updateCurrentUser(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, updated)
 }
 
+// Return a pointer to the cleaned text, or nil if empty
 func optionalText(value string, max int) *string {
 	value = cleanText(value, max)
 	if value == "" {
@@ -289,6 +300,7 @@ func optionalText(value string, max int) *string {
 	return &value
 }
 
+// Check if an error is a unique constraint violation in the database
 func isUniqueViolation(err error) bool {
 	var pgErr interface{ SQLState() string }
 	return errors.As(err, &pgErr) && pgErr.SQLState() == "23505"

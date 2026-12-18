@@ -21,11 +21,11 @@ type user struct {
 }
 
 type sellerSummary struct {
-	ID       string       `json:"id"`
-	Name     string       `json:"name"`
-	Company  *string      `json:"company,omitempty"`
-	Location geoLocation  `json:"location"`
-	Verified bool         `json:"verified"`
+	ID       string      `json:"id"`
+	Name     string      `json:"name"`
+	Company  *string     `json:"company,omitempty"`
+	Location geoLocation `json:"location"`
+	Verified bool        `json:"verified"`
 }
 
 type geoLocation struct {
@@ -85,31 +85,31 @@ type orderParty struct {
 }
 
 type orderListingSnapshot struct {
-	ID          string     `json:"id"`
-	Title       string     `json:"title"`
-	Material    string     `json:"material"`
-	Image       *string    `json:"image,omitempty"`
-	Dimensions  dimensions `json:"dimensions"`
+	ID         string     `json:"id"`
+	Title      string     `json:"title"`
+	Material   string     `json:"material"`
+	Image      *string    `json:"image,omitempty"`
+	Dimensions dimensions `json:"dimensions"`
 }
 
 type order struct {
-	ID              string              `json:"id"`
-	Reference       string              `json:"reference"`
+	ID              string               `json:"id"`
+	Reference       string               `json:"reference"`
 	Listing         orderListingSnapshot `json:"listing"`
-	Quantity        int                 `json:"quantity"`
-	UnitPrice       float64             `json:"unitPrice"`
-	PriceUnit       string              `json:"priceUnit"`
-	Currency        string              `json:"currency"`
-	Subtotal        float64             `json:"subtotal"`
-	ShippingCost    float64             `json:"shippingCost"`
-	Total           float64             `json:"total"`
-	Status          string              `json:"status"`
-	Buyer           orderParty          `json:"buyer"`
-	Seller          orderParty          `json:"seller"`
-	ShippingAddress *string             `json:"shippingAddress,omitempty"`
-	Notes           *string             `json:"notes,omitempty"`
-	CreatedAt       time.Time           `json:"createdAt"`
-	UpdatedAt       *time.Time          `json:"updatedAt,omitempty"`
+	Quantity        int                  `json:"quantity"`
+	UnitPrice       float64              `json:"unitPrice"`
+	PriceUnit       string               `json:"priceUnit"`
+	Currency        string               `json:"currency"`
+	Subtotal        float64              `json:"subtotal"`
+	ShippingCost    float64              `json:"shippingCost"`
+	Total           float64              `json:"total"`
+	Status          string               `json:"status"`
+	Buyer           orderParty           `json:"buyer"`
+	Seller          orderParty           `json:"seller"`
+	ShippingAddress *string              `json:"shippingAddress,omitempty"`
+	Notes           *string              `json:"notes,omitempty"`
+	CreatedAt       time.Time            `json:"createdAt"`
+	UpdatedAt       *time.Time           `json:"updatedAt,omitempty"`
 }
 
 type authResponse struct {

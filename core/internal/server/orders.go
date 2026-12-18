@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Create order request payload
 type createOrderPayload struct {
 	ListingID       string  `json:"listingId"`
 	Quantity        int     `json:"quantity"`
@@ -124,23 +125,28 @@ func (api *API) createOrder(w http.ResponseWriter, r *http.Request) {
 		ID: id, Reference: reference, Listing: snapshot, Quantity: payload.Quantity,
 		UnitPrice: item.Price, PriceUnit: item.PriceUnit, Currency: item.Currency,
 		Subtotal: subtotal, ShippingCost: 0, Total: subtotal, Status: "pending",
-		Buyer: orderParty{ID: account.ID, Name: account.Name, Company: account.Company},
-		Seller: orderParty{ID: item.Seller.ID, Name: item.Seller.Name, Company: item.Seller.Company},
+		Buyer:           orderParty{ID: account.ID, Name: account.Name, Company: account.Company},
+		Seller:          orderParty{ID: item.Seller.ID, Name: item.Seller.Name, Company: item.Seller.Company},
 		ShippingAddress: &address, Notes: payload.Notes, CreatedAt: time.Now().UTC(),
 	}
 	writeJSON(w, http.StatusCreated, created)
 }
 
+// List orders endpoint with optional role filter (buyer or seller)
 func (api *API) listOrders(w http.ResponseWriter, r *http.Request) {
 	account := authenticatedUser(r)
 	role := r.URL.Query().Get("role")
-	if role == "" { role = "buyer" }
+	if role == "" {
+		role = "buyer"
+	}
 	if role != "buyer" && role != "seller" {
 		writeError(w, http.StatusBadRequest, "invalid_role", "Order role must be buyer or seller.")
 		return
 	}
 	column := "buyer_id"
-	if role == "seller" { column = "seller_id" }
+	if role == "seller" {
+		column = "seller_id"
+	}
 	rows, err := api.db.Query(r.Context(), fmt.Sprintf(`
 		SELECT o.id, o.reference, o.listing_snapshot, o.quantity, o.unit_price, o.price_unit,
 		       o.currency, o.subtotal, o.shipping_cost, o.total, o.status,
@@ -181,6 +187,7 @@ func (api *API) listOrders(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, items)
 }
 
+// Update order status request payload
 type updateOrderStatusPayload struct {
 	Status string `json:"status"`
 }
@@ -209,7 +216,10 @@ func (api *API) updateOrderStatus(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "order_not_found", "Order not found.")
 		return
 	}
-	if err != nil { writeError(w, http.StatusInternalServerError, "internal_error", "Unable to update order."); return }
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "Unable to update order.")
+		return
+	}
 	if account.ID != buyerID && account.ID != sellerID && account.Role != "admin" {
 		writeError(w, http.StatusForbidden, "forbidden", "You cannot update this order.")
 		return
